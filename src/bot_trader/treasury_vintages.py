@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
-from decimal import Decimal
+from decimal import MAX_EMAX, MIN_EMIN, Decimal, localcontext
 from itertools import pairwise
 from pathlib import Path
 
@@ -107,16 +107,13 @@ def _exact_abs_diff(left: Decimal, right: Decimal) -> Decimal:
     """Return |right - left| exactly, independent of the caller's decimal context."""
     if not left.is_finite() or not right.is_finite():
         raise ValueError("Revisions require finite decimals")
-    left_sign, left_digits, left_exp = left.as_tuple()
-    right_sign, right_digits, right_exp = right.as_tuple()
-    exponent = min(left_exp, right_exp)
-    left_int = int("".join(map(str, left_digits))) * 10 ** (left_exp - exponent)
-    right_int = int("".join(map(str, right_digits))) * 10 ** (right_exp - exponent)
-    if left_sign:
-        left_int = -left_int
-    if right_sign:
-        right_int = -right_int
-    return Decimal(f"{abs(right_int - left_int)}E{exponent}")
+    exponent = min(left.as_tuple().exponent, right.as_tuple().exponent)
+    precision = max(left.adjusted(), right.adjusted()) - exponent + 2
+    with localcontext() as context:
+        context.prec = precision
+        context.Emax = MAX_EMAX
+        context.Emin = MIN_EMIN
+        return abs(right - left)
 
 
 def audit_vintages(snapshots: Sequence[VintageSnapshot]) -> VintageAudit:

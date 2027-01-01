@@ -122,6 +122,18 @@ def test_revision_differences_ignore_caller_decimal_context(tmp_path, precision)
     )
 
 
+def test_revision_difference_supports_long_decimal_coefficients(tmp_path):
+    high_precision = "1." + "0" * 4300 + "1"
+    snapshots = load_snapshots([
+        capture(tmp_path, A, (A, "1,2,3")),
+        capture(tmp_path, B, (A, f"{high_precision},2,3")),
+    ])
+    with localcontext() as context:
+        context.prec = 2
+        report = audit_vintages(snapshots)
+    assert report.columns[0].max_absolute_revision == Decimal("1E-4301")
+
+
 def test_reject_invalid_inputs(tmp_path):
     first = capture(tmp_path, A, (A, "1,2,3"))
     second = capture(tmp_path, B, (A, "1,2,3"))
