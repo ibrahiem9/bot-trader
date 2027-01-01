@@ -103,6 +103,22 @@ def _values(row: TreasuryRow) -> tuple[Decimal, Decimal, Decimal]:
     return row.three_month, row.seven_year, row.ten_year
 
 
+def _exact_abs_diff(left: Decimal, right: Decimal) -> Decimal:
+    """Return |right - left| exactly, independent of the caller's decimal context."""
+    if not left.is_finite() or not right.is_finite():
+        raise ValueError("Revisions require finite decimals")
+    left_sign, left_digits, left_exp = left.as_tuple()
+    right_sign, right_digits, right_exp = right.as_tuple()
+    exponent = min(left_exp, right_exp)
+    left_int = int("".join(map(str, left_digits))) * 10 ** (left_exp - exponent)
+    right_int = int("".join(map(str, right_digits))) * 10 ** (right_exp - exponent)
+    if left_sign:
+        left_int = -left_int
+    if right_sign:
+        right_int = -right_int
+    return Decimal(f"{abs(right_int - left_int)}E{exponent}")
+
+
 def audit_vintages(snapshots: Sequence[VintageSnapshot]) -> VintageAudit:
     """Compare shared observations to the latest capture and log consecutive changes."""
     tables = _index(snapshots)
@@ -127,7 +143,7 @@ def audit_vintages(snapshots: Sequence[VintageSnapshot]) -> VintageAudit:
             latest = tables[-1].get(day)
             if latest is not None and latest != row:
                 for column, old, new in zip(_COLUMNS, _values(row), _values(latest)):
-                    maxima[column] = max(maxima[column], abs(new - old))
+                    maxima[column] = max(maxima[column], _exact_abs_diff(old, new))
         rows = snapshot.curve.rows
         summaries.append(SnapshotAudit(vintage, rows[0].date, rows[-1].date, revised, added))
         seen.update(table)

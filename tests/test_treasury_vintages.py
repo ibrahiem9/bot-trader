@@ -1,6 +1,6 @@
 from dataclasses import FrozenInstanceError
 from datetime import UTC, date, datetime
-from decimal import Decimal
+from decimal import Decimal, localcontext
 
 import pytest
 
@@ -99,6 +99,27 @@ def test_no_provable_lag(tmp_path):
     for invalid in (-1, False, 1.0, "1"):
         with pytest.raises(ValueError):
             lag_violations(snapshots, invalid)
+
+
+@pytest.mark.parametrize("precision", [28, 2, 1])
+def test_revision_differences_ignore_caller_decimal_context(tmp_path, precision):
+    snapshots = load_snapshots([
+        capture(tmp_path, A, (A, "1.23,2,3"), (B, "1.123456789012345678901234567890,2,3")),
+        capture(tmp_path, B, (A, "2.46,2,3"), (B, "1.123456789012345678901234567891,2,3")),
+    ])
+    with localcontext() as context:
+        context.prec = precision
+        report = audit_vintages(snapshots)
+    assert report.columns[0].max_absolute_revision == Decimal("1.23")
+    assert report.columns[0].revisions == (
+        Revision(A, Decimal("1.23"), Decimal("2.46"), B),
+        Revision(
+            B,
+            Decimal("1.123456789012345678901234567890"),
+            Decimal("1.123456789012345678901234567891"),
+            B,
+        ),
+    )
 
 
 def test_reject_invalid_inputs(tmp_path):

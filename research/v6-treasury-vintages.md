@@ -5,21 +5,36 @@ strategy signal. No ETF returns are inspected.
 
 ## Public evidence and limits
 
-The 2027-01-01 offline review checked the issue's source descriptions and the
-[local admission rules](v6-treasury-source-admission.md). The public references
-below were not fetched or independently rechecked live.
+Treasury references and when each was checked:
 
-- Treasury's [Daily Treasury Par Yield Curve Rates](https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve)
-  CSV archive exposes only the current vintage, including for historical years.
-  A download today cannot establish what an earlier decision maker saw. Only
-  separately preserved, dated snapshots can be audited. Retain the capture
-  evidence and each admitted file's SHA-256.
-- Treasury's [yield curve methodology](https://home.treasury.gov/resource-center/data-chart-center/interest-rates/treasury-yield-curve-methodology)
-  changed on December 6, 2021 from piecewise cubic Hermite splines to monotone
-  convex interpolation. Treat that date as a structural break. Evaluate coverage
-  and timing separately on each side. A difference between observations across
-  the break is never an ordinary revision. Investigate any retrospective
-  methodology restatement separately before interpreting the change log.
+- [Daily Treasury Par Yield Curve Rates](https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve)
+  — checked live 2027-01-01 (HTTP 200). The page states that par yields come from
+  indicative bid-side quotes obtained by the Federal Reserve Bank of New York at
+  or near 3:30 PM each trading day, and Treasury's methodology page states rates
+  are usually available by 6:00 PM Eastern Time each trading day but may be
+  delayed due to system problems or other issues. The CSV archive exposes only
+  the current vintage, including for historical years, so a download today
+  cannot establish what an earlier decision maker saw. Only separately
+  preserved, dated snapshots can be audited. Retain the capture evidence and
+  each admitted file's SHA-256. A prior source-inventory check on 2026-11-18
+  found 1,750 dated rows for 2017-2023 with SHA-256
+  `258a594eb64e9d21d9e8574b0b8580b0a5230dce56bb284ec6aa49a9a260897f`.
+- [Treasury Yield Curve Methodology](https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics/treasury-yield-curve-methodology)
+  — checked live 2027-01-01 (HTTP 200). The page states it was revised and
+  updated on 2025-02-18, that Treasury does not provide the computer formulation
+  of its yield curve derivation program, and that Treasury reviews its
+  methodology on a regular basis. Treasury's
+  [par yield page](https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve)
+  states that on 12/6/2021 Treasury began using a monotone convex spline (MC)
+  method for its official par yield curves and discontinued the quasi-cubic
+  Hermite spline (HS) methodology. Treat 2021-12-06 as a structural break; a
+  difference between observations across the break is never an ordinary
+  revision. Evaluate coverage and timing separately on each side, and
+  investigate any retrospective methodology restatement separately before
+  interpreting the change log.
+- [Daily Treasury Rate Archives](https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives)
+  — checked live 2027-01-01 (HTTP 200). The archive offers year-based downloads
+  only; it has no selector for earlier publication vintages.
 
 ## What the audit counts
 
